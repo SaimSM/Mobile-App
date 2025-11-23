@@ -1,4 +1,3 @@
-// src/screens/ExerciseDetailScreen.tsx
 import React from 'react';
 import { View, Text, Image, StyleSheet, ScrollView } from 'react-native';
 import { NativeStackScreenProps } from '@react-navigation/native-stack';

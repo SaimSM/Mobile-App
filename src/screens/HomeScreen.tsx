@@ -1,12 +1,18 @@
-// src/screens/HomeScreen.tsx
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, FlatList, Button, StyleSheet, RefreshControl, Text } from 'react-native';
-import { Exercise } from '../types';
+import {
+  View,
+  FlatList,
+  Button,
+  StyleSheet,
+  RefreshControl,
+  Text,
+  Alert,
+} from 'react-native';
+import { NativeStackScreenProps } from '@react-navigation/native-stack';
+import { Exercise, RootStackParamList } from '../types';
 import ExerciseItem from '../components/ExerciseItem';
 import { loadExercises, saveExercises } from '../utils/storage';
-import { v4 as uuidv4 } from 'uuid';
-import { NativeStackScreenProps } from '@react-navigation/native-stack';
-import { RootStackParamList } from '../types';
+
 
 type Props = NativeStackScreenProps<RootStackParamList, 'Home'>;
 
@@ -14,18 +20,43 @@ export default function HomeScreen({ navigation }: Props) {
   const [exercises, setExercises] = useState<Exercise[]>([]);
   const [refreshing, setRefreshing] = useState(false);
 
+  // hydrate loads from storage, seeds defaults if empty
   const hydrate = useCallback(async () => {
-    const list = await loadExercises();
-    // if no exercises yet, seed with two examples
-    if (list.length === 0) {
-      const seed: Exercise[] = [
-        { id: uuidv4(), name: 'Push Ups', description: 'Strengthens upper body', image: 'https://cdn-icons-png.flaticon.com/512/3043/3043888.png' },
-        { id: uuidv4(), name: 'Squats', description: 'Improves leg strength', image: 'https://cdn-icons-png.flaticon.com/512/2936/2936886.png' },
-      ];
-      setExercises(seed);
-      await saveExercises(seed);
-    } else {
-      setExercises(list);
+    console.log('[home] hydrate start');
+    try {
+      const list = await loadExercises();
+      console.log('[home] loadExercises returned length:', list.length, 'raw:', list);
+
+      if (!list || list.length === 0) {
+        console.log('[home] no saved exercises — seeding defaults');
+        const now = Date.now().toString();
+        const seed: Exercise[] = [
+          {
+            id: `${now}-1`,
+            name: 'Push Ups',
+            description: 'Strengthens upper body',
+            image: 'https://cdn-icons-png.flaticon.com/512/3043/3043888.png',
+            completed: false,
+          },
+          {
+            id: `${now}-2`,
+            name: 'Squats',
+            description: 'Improves leg strength',
+            image: 'https://cdn-icons-png.flaticon.com/512/2936/2936886.png',
+            completed: false,
+          },
+        ];
+        setExercises(seed);
+        await saveExercises(seed);
+        console.log('[home] seed saved');
+      } else {
+        setExercises(list);
+      }
+    } catch (e) {
+      console.warn('[home] hydrate error', e);
+      Alert.alert('Error', 'Could not load exercises. See console for details.');
+    } finally {
+      console.log('[home] hydrate finished');
     }
   }, []);
 
@@ -34,9 +65,15 @@ export default function HomeScreen({ navigation }: Props) {
   }, [hydrate]);
 
   const onToggle = async (id: string) => {
-    const updated = exercises.map(e => (e.id === id ? { ...e, completed: !e.completed } : e));
-    setExercises(updated);
-    await saveExercises(updated);
+    try {
+      const updated = exercises.map((e) => (e.id === id ? { ...e, completed: !e.completed } : e));
+      setExercises(updated);
+      await saveExercises(updated);
+      console.log('[home] toggled complete id=', id);
+    } catch (e) {
+      console.warn('[home] onToggle error', e);
+      Alert.alert('Error', 'Could not update exercise status.');
+    }
   };
 
   const onRefresh = async () => {
@@ -55,16 +92,21 @@ export default function HomeScreen({ navigation }: Props) {
 
       <FlatList
         data={exercises}
-        keyExtractor={(it) => it.id}
+        keyExtractor={(item) => item.id}
         renderItem={({ item }) => (
           <ExerciseItem
             exercise={item}
             onPress={() => navigation.navigate('ExerciseDetail', { exercise: item })}
             onToggle={() => onToggle(item.id)}
           />
+          
         )}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        ListEmptyComponent={<View style={styles.empty}><Text>No exercises yet. Add one!</Text></View>}
+        ListEmptyComponent={
+          <View style={styles.empty}>
+            <Text>No exercises yet. Add one!</Text>
+          </View>
+        }
         contentContainerStyle={{ paddingBottom: 40 }}
       />
     </View>

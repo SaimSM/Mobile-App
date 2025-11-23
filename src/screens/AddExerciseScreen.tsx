@@ -1,4 +1,3 @@
-// src/screens/AddExerciseScreen.tsx
 import React, { useState } from 'react';
 import { View, TextInput, Button, StyleSheet, Alert, KeyboardAvoidingView, Platform } from 'react-native';
 import { v4 as uuidv4 } from 'uuid';

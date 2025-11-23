@@ -1,4 +1,3 @@
-// src/screens/CompletedScreen.tsx
 import React, { useEffect, useState } from 'react';
 import { View, FlatList, StyleSheet, Text } from 'react-native';
 import { loadExercises } from '../utils/storage';
